@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контрольная · Telegram-боты · ITdeti</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --ink:#1b2333; --muted:#6b7488; --line:#e3e7f0;
+    --accent:#2f6bff; --accent-soft:#e8efff; --ok:#16a34a; --ok-soft:#e7f7ed;
+    --bad:#dc2626; --bad-soft:#fdecec; --warn:#f59e0b; --code:#0f172a;
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  body{min-height:100vh;display:flex;justify-content:center;padding:24px 16px 48px}
+  .wrap{width:100%;max-width:760px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--muted);margin-bottom:16px;font-size:14px;letter-spacing:.02em}
+  .brand b{color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:0 6px 24px rgba(20,30,60,.05)}
+  h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+  h2{font-size:20px;margin:0 0 12px}
+  p{margin:0 0 12px}
+  .muted{color:var(--muted)}
+  .hidden{display:none!important}
+  input[type=text]{width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:12px;font-size:17px;outline:none;transition:border-color .15s}
+  input[type=text]:focus{border-color:var(--accent)}
+  .btn{appearance:none;border:0;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:600;cursor:pointer;background:var(--accent);color:#fff;transition:transform .05s,opacity .15s}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .rules{background:var(--accent-soft);border-radius:12px;padding:16px 18px;margin:18px 0}
+  .rules ul{margin:6px 0 0;padding-left:20px}
+  .rules li{margin:4px 0}
+  .topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:16px 0 20px}
+  .topic{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+  .topic span{color:var(--muted);display:block;font-size:12px}
+
+  /* quiz */
+  .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;font-size:14px;color:var(--muted)}
+  .pill{background:var(--accent-soft);color:var(--accent);padding:4px 10px;border-radius:999px;font-weight:600;font-size:13px}
+  .pill.warn{background:#fff4e0;color:#b45309}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:20px}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .q{font-size:19px;font-weight:600;margin:0 0 14px;user-select:none}
+  pre{background:var(--code);color:#e2e8f0;border-radius:12px;padding:14px 16px;overflow:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0 0 16px;user-select:none}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;user-select:none}
+  .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:#fff;border:2px solid var(--line);border-radius:12px;padding:13px 15px;font-size:16px;cursor:pointer;color:var(--ink);transition:border-color .12s,background .12s}
+  .opt:hover{border-color:#b9c7ee}
+  .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .opt .k{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted)}
+  .opt.sel .k{border-color:var(--accent);background:var(--accent);color:#fff}
+  .opt code,.q code,.exp code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef1f7;padding:1px 5px;border-radius:5px;font-size:.92em}
+
+  /* overlay */
+  .overlay{position:fixed;inset:0;background:rgba(127,17,17,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .alert{background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px;text-align:center}
+  .alert .big{font-size:52px;line-height:1;margin-bottom:8px}
+  .alert h2{color:var(--bad)}
+  .alert .cnt{font-size:15px;color:var(--muted);margin-bottom:18px}
+
+  /* results */
+  .score{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}
+  .stat{flex:1 1 150px;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:26px;line-height:1.2}
+  .stat span{font-size:13px;color:var(--muted)}
+  .stat.bad b{color:var(--bad)} .stat.ok b{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;margin:8px 0 20px;font-size:15px}
+  td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+  .mini{height:8px;background:var(--line);border-radius:99px;overflow:hidden;min-width:80px}
+  .mini i{display:block;height:100%}
+  .mist{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .mist .qq{font-weight:600;margin-bottom:6px}
+  .mist .you{color:var(--bad)} .mist .right{color:var(--ok)}
+  .exp{font-size:14px;color:var(--muted);margin-top:6px}
+  .log{font-size:14px;color:var(--muted);margin:0 0 16px;padding-left:20px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:60}
+  @media (max-width:560px){.card{padding:20px}h1{font-size:23px}.q{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>ITdeti</b> · Telegram-боты · Урок 15</div>
+
+  <!-- START -->
+  <section id="start" class="card">
+    <h1>Контрольная за полугодие</h1>
+    <p class="muted">Проверяем всё, что прошли: от первого бота до заметок. Примерно 20 минут.</p>
+
+    <div class="topics" id="topicList"></div>
+
+    <div class="rules">
+      <b>Правила</b>
+      <ul>
+        <li>На каждый вопрос один правильный ответ. Вернуться назад нельзя.</li>
+        <li>Не уходи с этой вкладки: каждое переключение на другое окно, вкладку или приложение записывается и попадёт в результат.</li>
+        <li>Перезагрузка страницы не сбрасывает тест и счётчик.</li>
+        <li>Не знаешь — выбери самый логичный вариант. Пропусков нет.</li>
+      </ul>
+    </div>
+
+    <label for="name" class="muted" style="font-size:14px">Имя и фамилия</label>
+    <input type="text" id="name" placeholder="Например, Артём Иванов" autocomplete="off" maxlength="40">
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="startBtn" disabled>Начать тест</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="card hidden">
+    <div class="top">
+      <span class="pill" id="blockName"></span>
+      <span><span id="counter"></span> · <span id="timer">00:00</span> · <span class="pill warn" id="leaves">Уходов: 0</span></span>
+    </div>
+    <div class="bar"><i id="progress"></i></div>
+    <p class="q" id="qText"></p>
+    <pre id="qCode" class="hidden"></pre>
+    <div class="opts" id="opts"></div>
+    <div class="row"><button class="btn" id="nextBtn" disabled>Ответить</button></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="card hidden">
+    <h1 id="rTitle">Результат</h1>
+    <p class="muted" id="rMeta"></p>
+    <div class="score" id="rStats"></div>
+    <h2>По темам</h2>
+    <table><thead><tr><th>Тема</th><th>Верно</th><th style="width:30%"></th></tr></thead><tbody id="rTable"></tbody></table>
+    <div id="rLogWrap"></div>
+    <h2 id="mistTitle">Разбор ошибок</h2>
+    <div id="rMist"></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="copyBtn">Скопировать результат</button>
+      <button class="btn ghost" id="resetBtn">Пройти заново</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="alert">
+    <div class="big">👀</div>
+    <h2>Не списывай!</h2>
+    <p>Ты переключился на другое окно или приложение. Это записано и будет видно в результате.</p>
+    <p class="cnt" id="ovCount"></p>
+    <button class="btn" id="backBtn">Вернуться к тесту</button>
+  </div>
+</div>
+
+<script>
+/* ===================== ВОПРОСЫ ===================== */
+/* a — индекс правильного варианта (с 0). Порядок вариантов перемешивается для каждого ученика. */
+const BLOCKS = [
+{
+  title: "Основы бота, команды и сообщения",
+  sub: "Темы 1, 4, 5",
+  qs: [
+    { q: "У кого в Telegram получают токен для нового бота?",
+      o: ["У @BotFather", "У @TokenBot", "У @PythonBot", "У @AdminBot"],
+      a: 0, e: "Бота создают через @BotFather, он и выдаёт токен." },
+    { q: "Токен бота — это что-то вроде…",
+      o: ["Пароля от бота", "Имени бота", "Аватарки бота", "Списка команд"],
+      a: 0, e: "Кто знает токен, тот управляет ботом. Поэтому его никому не показывают." },
+    { q: "Какая команда обычно запускает бота у пользователя?",
+      o: ["/start", "/run", "/go", "/open"],
+      a: 0, e: "Когда человек впервые открывает бота, Telegram отправляет /start." },
+    { q: "Что делает эхо-бот?",
+      o: ["Повторяет твоё сообщение", "Удаляет твоё сообщение", "Пишет случайный текст", "Молчит"],
+      a: 0, e: "Эхо — бот отвечает тем же текстом, что ему прислали." },
+    { q: "Бот запустился, но молчит. Что забыли?", c: "message.answer(\"Привет\")",
+      o: ["Слово await", "Слово print", "Слово return", "Слово import"],
+      a: 0, e: "Перед <code>message.answer</code> нужен <code>await</code>, иначе сообщение не отправится." },
+    { q: "Сработает этот обработчик, если пользователь напишет /help?", c: "@dp.message(Command(\"start\"))",
+      o: ["Нет, он ловит только /start", "Да, он ловит любые команды", "Да, но только один раз", "Нет, бот выключится"],
+      a: 0, e: "В скобках указано, какую команду ловит обработчик." },
+    { q: "Что сделает этот код?", c: "await msg.edit_text(\"Готово!\")",
+      o: ["Изменит текст сообщения", "Удалит сообщение", "Отправит новое сообщение", "Закрепит сообщение"],
+      a: 0, e: "edit — по-английски «редактировать»." }
+  ]
+},
+{
+  title: "Клавиатуры: Reply и Inline",
+  sub: "Темы 2, 3, 6",
+  qs: [
+    { q: "Где появляются Reply-кнопки?",
+      o: ["Внизу, вместо клавиатуры", "Под сообщением бота", "В профиле бота", "В названии чата"],
+      a: 0, e: "Reply-кнопки заменяют обычную клавиатуру телефона." },
+    { q: "Где появляются Inline-кнопки?",
+      o: ["Под сообщением бота", "Внизу, вместо клавиатуры", "В списке чатов", "В настройках Telegram"],
+      a: 0, e: "Inline-кнопки «приклеены» к конкретному сообщению." },
+    { q: "Пользователь нажал Reply-кнопку «Меню». Что получил бот?",
+      o: ["Текст «Меню»", "Картинку", "Команду /stop", "Ничего"],
+      a: 0, e: "Reply-кнопка просто отправляет свой текст, как будто его напечатали." },
+    { q: "Как поймать нажатие Reply-кнопки «Меню»?",
+      o: ["<code>F.text == \"Меню\"</code>", "<code>F.photo == \"Меню\"</code>", "<code>F.user == \"Меню\"</code>", "<code>F.chat == \"Меню\"</code>"],
+      a: 0, e: "Кнопка присылает текст, значит проверяем <code>F.text</code>." },
+    { q: "Сколько рядов кнопок получится?", c: "keyboard=[\n    [KeyboardButton(text=\"A\"), KeyboardButton(text=\"B\")],\n    [KeyboardButton(text=\"C\")]\n]",
+      o: ["2 ряда", "1 ряд", "3 ряда", "4 ряда"],
+      a: 0, e: "Каждый внутренний список — один ряд: [A, B] и [C]." },
+    { q: "Нажатие Inline-кнопки ловит обработчик…",
+      o: ["<code>callback_query</code>", "<code>message</code>", "<code>photo</code>", "<code>sticker</code>"],
+      a: 0, e: "Inline-кнопка присылает не сообщение, а callback." },
+    { q: "Зачем писать <code>await callback.answer()</code>?",
+      o: ["Убрать «часики» на кнопке", "Удалить кнопку", "Выключить бота", "Отправить фото"],
+      a: 0, e: "Пока бот не ответил на нажатие, кнопка показывает загрузку." }
+  ]
+},
+{
+  title: "FSM: состояния и диалоги",
+  sub: "Темы 7, 8",
+  qs: [
+    { q: "Зачем боту состояния (FSM)?",
+      o: ["Помнить шаг диалога", "Рисовать кнопки", "Быстрее отвечать", "Отправлять фото"],
+      a: 0, e: "Бот должен понимать: сейчас он ждёт имя или уже возраст." },
+    { q: "Бот спросил «Как тебя зовут?». В каком он состоянии?",
+      o: ["Ждёт имя", "Ждёт возраст", "Ждёт фото", "Ни в каком"],
+      a: 0, e: "Бот задал вопрос про имя, значит ждёт имя." },
+    { q: "Что делает эта строка?", c: "await state.set_state(Form.age)",
+      o: ["Переводит на шаг «возраст»", "Удаляет возраст", "Считает возраст", "Выключает бота"],
+      a: 0, e: "<code>set_state</code> — «поставить состояние»." },
+    { q: "Куда сохраняем ответ пользователя во время анкеты?", c: "await state.update_data(name=message.text)",
+      o: ["Во временные данные диалога", "В профиль Telegram", "В название бота", "Никуда"],
+      a: 0, e: "<code>update_data</code> запоминает ответ, пока анкета не закончена." },
+    { q: "Как достать всё, что сохранили в анкете?",
+      o: ["<code>await state.get_data()</code>", "<code>await state.clear()</code>", "<code>await state.stop()</code>", "<code>await state.delete()</code>"],
+      a: 0, e: "get — «получить», data — «данные»." },
+    { q: "Что делает <code>await state.clear()</code>?",
+      o: ["Завершает диалог", "Начинает диалог", "Удаляет бота", "Удаляет чат"],
+      a: 0, e: "clear — «очистить»: шаг и временные данные сбрасываются." },
+    { q: "Анкета: имя → возраст. Какой вопрос бот задаёт после имени?",
+      o: ["Про возраст", "Снова про имя", "Никакой", "Про токен"],
+      a: 0, e: "Шаги идут по порядку: имя, затем возраст." }
+  ]
+},
+{
+  title: "Проверка ввода и ветвление",
+  sub: "Темы 9, 10",
+  qs: [
+    { q: "Зачем проверять, что написал пользователь?",
+      o: ["Он может ошибиться", "Так быстрее", "Так требует Telegram", "Незачем"],
+      a: 0, e: "Вместо возраста человек может написать «двенадцать» или «привет»." },
+    { q: "Какой ответ пройдёт проверку <code>.isdigit()</code>?",
+      o: ["<code>\"12\"</code>", "<code>\"двенадцать\"</code>", "<code>\"12 лет\"</code>", "<code>\"привет\"</code>"],
+      a: 0, e: "<code>isdigit()</code> — True, только если в строке одни цифры." },
+    { q: "Пользователь вместо возраста написал «привет». Что лучше сделать боту?",
+      o: ["Попросить написать цифрами", "Сохранить «привет»", "Выключиться", "Удалить пользователя"],
+      a: 0, e: "Вежливо объясняем, что нужно, и ждём ещё раз." },
+    { q: "Зачем здесь <code>return</code>?", c: "if not message.text.isdigit():\n    await message.answer(\"Напиши цифрами\")\n    return",
+      o: ["Чтобы дальше код не шёл", "Чтобы бот выключился", "Чтобы начать с /start", "Он тут не нужен"],
+      a: 0, e: "<code>return</code> выходит из функции, и неверный ответ не сохраняется." },
+    { q: "Каким типом приходит <code>message.text</code>?",
+      o: ["Строкой", "Числом", "Списком", "Словарём"],
+      a: 0, e: "Текст сообщения всегда строка. Поэтому для чисел пишем <code>int(...)</code>." },
+    { q: "Бот спросил «да или нет?». Сколько путей нужно предусмотреть?",
+      o: ["Три: да, нет, другое", "Один: только да", "Два: да и нет", "Ноль: любой ответ"],
+      a: 0, e: "Человек может написать что угодно, поэтому нужен ответ и на непонятный текст." },
+    { q: "Что проверяет условие <code>if age > 100:</code>?",
+      o: ["Возраст больше 100", "Возраст меньше 100", "Возраст равен 100", "Возраст — цифры"],
+      a: 0, e: "Знак <code>></code> — «больше»." }
+  ]
+},
+{
+  title: "Данные: словари, user_id и JSON",
+  sub: "Темы 13, 14",
+  qs: [
+    { q: "Как достать имя из словаря?", c: "user = {\"name\": \"Аня\", \"age\": 12}",
+      o: ["<code>user[\"name\"]</code>", "<code>user[\"Аня\"]</code>", "<code>user[0]</code>", "<code>user.age</code>"],
+      a: 0, e: "Значение достают по ключу. Ключ здесь — <code>\"name\"</code>." },
+    { q: "Почему пользователей храним по <code>user_id</code>, а не по имени?",
+      o: ["Имена могут совпадать", "Имя слишком длинное", "Так красивее", "Имя нельзя узнать"],
+      a: 0, e: "Двух Ань бот бы перепутал, а id у каждого свой." },
+    { q: "Где лежит id пользователя, который написал боту?",
+      o: ["<code>message.from_user.id</code>", "<code>message.text.id</code>", "<code>bot.id</code>", "<code>dp.id</code>"],
+      a: 0, e: "from_user — «от пользователя»." },
+    { q: "Что вернёт <code>users.get(uid)</code>, если такого пользователя нет?",
+      o: ["<code>None</code>", "<code>0</code>", "<code>True</code>", "<code>\"нет\"</code>"],
+      a: 0, e: "<code>get</code> не ломается, а возвращает <code>None</code> — «ничего»." },
+    { q: "Что случится со словарём <code>users</code>, если перезапустить бота без JSON?",
+      o: ["Он станет пустым", "Он сохранится", "Он удвоится", "Бот не запустится"],
+      a: 0, e: "Словарь живёт в памяти, пока программа работает." },
+    { q: "Зачем нужен файл <code>users.json</code>?",
+      o: ["Хранить данные после перезапуска", "Хранить токен", "Рисовать кнопки", "Ускорять бота"],
+      a: 0, e: "Файл остаётся на диске, и после запуска данные загружаются обратно." },
+    { q: "Каким типом бывают ключи в JSON-файле?",
+      o: ["Всегда строки", "Всегда числа", "Всегда списки", "Что угодно"],
+      a: 0, e: "Поэтому id пишем как <code>str(message.from_user.id)</code>." },
+    { q: "Режим <code>\"r\"</code> в <code>open(FILE_NAME, \"r\")</code> означает…",
+      o: ["Чтение", "Запись", "Удаление", "Переименование"],
+      a: 0, e: "r — read (читать), w — write (писать)." }
+  ]
+},
+{
+  title: "CRUD и бот-заметки",
+  sub: "Темы 16, 17",
+  qs: [
+    { q: "Что означает буква C в CRUD?",
+      o: ["Create — создать", "Copy — копировать", "Clear — очистить", "Close — закрыть"],
+      a: 0, e: "CRUD: Create, Read, Update, Delete." },
+    { q: "Команда <code>/delete</code> — это какая буква CRUD?",
+      o: ["D", "C", "R", "U"],
+      a: 0, e: "Delete — удалить." },
+    { q: "Команда <code>/list</code> показывает заметки. Какая это буква CRUD?",
+      o: ["R", "C", "U", "D"],
+      a: 0, e: "Read — прочитать, посмотреть." },
+    { q: "Как добавить заметку в конец списка?",
+      o: ["<code>notes.append(text)</code>", "<code>notes.remove(text)</code>", "<code>notes.clear(text)</code>", "<code>notes.pop(text)</code>"],
+      a: 0, e: "append — «добавить в конец»." },
+    { q: "Список заметок: <code>[\"хлеб\", \"ДЗ\", \"спорт\"]</code>. Что лежит под индексом 0?",
+      o: ["<code>\"хлеб\"</code>", "<code>\"ДЗ\"</code>", "<code>\"спорт\"</code>", "Ничего"],
+      a: 0, e: "В Python счёт начинается с 0." },
+    { q: "Пользователь хочет удалить заметку №1. Какой это индекс в списке?",
+      o: ["0", "1", "2", "-1"],
+      a: 0, e: "Человек считает с 1, Python — с 0. Индекс = номер − 1." },
+    { q: "У пользователя 3 заметки, он просит удалить №10. Что лучше сделать боту?",
+      o: ["Сказать, что такой нет", "Удалить все заметки", "Удалить третью", "Выключиться"],
+      a: 0, e: "Номер от пользователя всегда проверяем." },
+    { q: "Заметка добавилась, но после перезапуска пропала. Что забыли?",
+      o: ["Сохранить в файл", "Нажать /start", "Написать print", "Сделать кнопку"],
+      a: 0, e: "После каждого изменения заметок нужно сохранять файл." }
+  ]
+}
+];
+
+/* ===================== СОСТОЯНИЕ ===================== */
+const KEY = "itdeti-tg-test-15-v2";
+const TOTAL = BLOCKS.reduce((s,b)=>s+b.qs.length,0);
+const FLAT = [];
+BLOCKS.forEach((b,bi)=>b.qs.forEach((q,qi)=>FLAT.push({bi,qi,...q})));
+
+let S = null;            // всё состояние теста
+let away = false;        // ученик сейчас не на вкладке
+let tick = null;
+const baseTitle = document.title;
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const r = localStorage.getItem(KEY); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
+function shuffle(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+const $ = id => document.getElementById(id);
+function fmt(ms){ const s=Math.max(0,Math.round(ms/1000)); const m=Math.floor(s/60); return String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
+function show(id){ ["start","quiz","result"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); }
+
+/* ===================== СТАРТ ===================== */
+$("topicList").innerHTML = BLOCKS.map((b,i)=>`<div class="topic">${i+1}. ${b.title}<span>${b.qs.length} вопр. · ${b.sub}</span></div>`).join("");
+$("name").addEventListener("input", e => $("startBtn").disabled = e.target.value.trim().length < 2);
+$("startBtn").addEventListener("click", async () => {
+  // разрешение на уведомления спрашиваем ДО старта, чтобы окно запроса не засчиталось как уход
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch(e){}
+  }
+  S = {
+    name: $("name").value.trim(),
+    started: Date.now(), finished: null,
+    cur: 0, answers: [],
+    order: FLAT.map(q => shuffle(q.o.length)),
+    leaves: [],            // {q, at, dur}
+    leaveStart: null
+  };
+  save();
+  startQuiz();
+});
+
+/* ===================== ТЕСТ ===================== */
+let selected = null;
+function startQuiz(){
+  show("quiz");
+  render();
+  clearInterval(tick);
+  tick = setInterval(()=>{ $("timer").textContent = fmt(Date.now()-S.started); }, 1000);
+  $("timer").textContent = fmt(Date.now()-S.started);
+}
+function render(){
+  const q = FLAT[S.cur];
+  selected = null;
+  $("nextBtn").disabled = true;
+  $("blockName").textContent = BLOCKS[q.bi].title;
+  $("counter").textContent = `Вопрос ${S.cur+1} из ${TOTAL}`;
+  $("progress").style.width = (S.cur/TOTAL*100)+"%";
+  $("leaves").textContent = "Уходов: " + S.leaves.length;
+  $("qText").innerHTML = q.q;
+  if (q.c){ $("qCode").textContent = q.c; $("qCode").classList.remove("hidden"); }
+  else $("qCode").classList.add("hidden");
+  const letters = "АБВГД";
+  $("opts").innerHTML = "";
+  S.order[S.cur].forEach((oi,pos)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = `<span class="k">${letters[pos]}</span><span>${q.o[oi]}</span>`;
+    b.addEventListener("click", ()=>{
+      selected = oi;
+      [...$("opts").children].forEach(c=>c.classList.remove("sel"));
+      b.classList.add("sel");
+      $("nextBtn").disabled = false;
+    });
+    $("opts").appendChild(b);
+  });
+  $("nextBtn").textContent = S.cur === TOTAL-1 ? "Завершить тест" : "Ответить";
+}
+$("nextBtn").addEventListener("click", ()=>{
+  if (selected === null) return;
+  S.answers[S.cur] = selected;
+  S.cur++;
+  if (S.cur >= TOTAL){ S.finished = Date.now(); save(); finish(); }
+  else { save(); render(); window.scrollTo({top:0,behavior:"smooth"}); }
+});
+
+/* ===================== АНТИСПИСЫВАНИЕ ===================== */
+function inProgress(){ return S && !S.finished; }
+function onLeave(){
+  if (!inProgress() || away) return;
+  away = true;
+  S.leaveStart = Date.now();
+  S.leaves.push({ q: S.cur+1, at: Date.now()-S.started, dur: 0 });
+  save();
+  document.title = "⚠ Вернись к тесту!";
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { new Notification("Не списывай!", { body: `Ты ушёл с теста. Это уже ${S.leaves.length}-й раз, всё записывается.`, tag:"itdeti-test" }); } catch(e){}
+  }
+}
+function onReturn(){
+  if (!inProgress() || !away) return;
+  away = false;
+  const last = S.leaves[S.leaves.length-1];
+  if (last && S.leaveStart) last.dur = Date.now() - S.leaveStart;
+  S.leaveStart = null;
+  save();
+  document.title = baseTitle;
+  $("leaves").textContent = "Уходов: " + S.leaves.length;
+  $("ovCount").textContent = `Переключений за тест: ${S.leaves.length}`;
+  $("overlay").classList.remove("hidden");
+}
+document.addEventListener("visibilitychange", ()=> document.hidden ? onLeave() : onReturn());
+window.addEventListener("blur", onLeave);
+window.addEventListener("focus", onReturn);
+$("backBtn").addEventListener("click", ()=> $("overlay").classList.add("hidden"));
+
+// не даём скопировать текст вопроса в поисковик
+document.addEventListener("copy", e => { if (inProgress()) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if (inProgress()) e.preventDefault(); });
+
+/* ===================== РЕЗУЛЬТАТ ===================== */
+function finish(){
+  clearInterval(tick);
+  $("overlay").classList.add("hidden");
+  show("result");
+  window.scrollTo({top:0});
+  const per = BLOCKS.map(()=>({ok:0,n:0}));
+  const mistakes = [];
+  FLAT.forEach((q,i)=>{
+    per[q.bi].n++;
+    if (S.answers[i] === q.a) per[q.bi].ok++;
+    else mistakes.push({i,q});
+  });
+  const ok = per.reduce((s,p)=>s+p.ok,0);
+  const pct = Math.round(ok/TOTAL*100);
+  const awayMs = S.leaves.reduce((s,l)=>s+(l.dur||0),0);
+  const d = new Date(S.started);
+
+  $("rTitle").textContent = `${S.name}: ${ok} из ${TOTAL}`;
+  $("rMeta").textContent = `${d.toLocaleDateString("ru-RU")} · начало ${d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})} · тест длился ${fmt(S.finished-S.started)}`;
+  const lv = S.leaves.length;
+  $("rStats").innerHTML = `
+    <div class="stat ${pct>=70?"ok":pct<50?"bad":""}"><b>${pct}%</b><span>верных ответов</span></div>
+    <div class="stat ${lv?"bad":"ok"}"><b>${lv}</b><span>раз уходил с вкладки</span></div>
+    <div class="stat ${awayMs>0?"bad":""}"><b>${fmt(awayMs)}</b><span>всего вне теста</span></div>`;
+
+  $("rTable").innerHTML = BLOCKS.map((b,i)=>{
+    const p = per[i], r = p.ok/p.n;
+    const col = r>=.7?"var(--ok)":r>=.5?"var(--warn)":"var(--bad)";
+    return `<tr><td>${b.title}</td><td><b>${p.ok}</b> / ${p.n}</td><td><div class="mini"><i style="width:${r*100}%;background:${col}"></i></div></td></tr>`;
+  }).join("");
+
+  $("rLogWrap").innerHTML = lv ? `<h2>Когда уходил</h2><ol class="log">${S.leaves.map(l=>`<li>на вопросе ${l.q} (${fmt(l.at)} от начала), отсутствовал ${fmt(l.dur)}</li>`).join("")}</ol>` : "";
+
+  $("mistTitle").classList.toggle("hidden", mistakes.length===0);
+  $("rMist").innerHTML = mistakes.length ? mistakes.map(({i,q})=>`
+    <div class="mist">
+      <div class="qq">${i+1}. ${q.q}</div>
+      ${q.c?`<pre>${q.c.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</pre>`:""}
+      <div class="you">✗ Твой ответ: ${q.o[S.answers[i]]}</div>
+      <div class="right">✓ Правильно: ${q.o[q.a]}</div>
+      <div class="exp">${q.e}</div>
+    </div>`).join("") : `<p>Ни одной ошибки. Отличная работа! 🎉</p>`;
+
+  S._summary = [
+    `Контрольная, Telegram-боты, урок 15`,
+    `Ученик: ${S.name}`,
+    `Дата: ${d.toLocaleString("ru-RU")}`,
+    `Результат: ${ok}/${TOTAL} (${pct}%)`,
+    `Время: ${fmt(S.finished-S.started)}`,
+    `Уходов с вкладки: ${lv}, вне теста: ${fmt(awayMs)}`,
+    ...BLOCKS.map((b,i)=>`— ${b.title}: ${per[i].ok}/${per[i].n}`)
+  ].join("\n");
+}
+$("copyBtn").addEventListener("click", async ()=>{
+  const text = S._summary || "";
+  try { await navigator.clipboard.writeText(text); toast("Результат скопирован — отправь преподавателю"); }
+  catch(e){ prompt("Скопируй вручную:", text); }
+});
+$("resetBtn").addEventListener("click", ()=>{
+  if (!confirm("Начать тест заново? Текущий результат удалится.")) return;
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  location.reload();
+});
+function toast(t){ const el=document.createElement("div"); el.className="toast"; el.textContent=t; document.body.appendChild(el); setTimeout(()=>el.remove(),2500); }
+
+/* ===================== ВОССТАНОВЛЕНИЕ ===================== */
+S = load();
+if (S && S.finished) finish();
+else if (S) {
+  // страницу перезагрузили или закрыли посреди теста — засчитываем время отсутствия
+  if (S.leaveStart){ const l=S.leaves[S.leaves.length-1]; if(l) l.dur = Date.now()-S.leaveStart; S.leaveStart=null; save(); }
+  startQuiz();
+}
+</script>
+</body>
+</html>
